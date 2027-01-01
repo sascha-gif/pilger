@@ -1,0 +1,93 @@
+/* Die Gesundheitsseite.
+ *
+ * Eigenes Blatt, aber dieselbe Farbwelt wie der Camino-Plan — es ist
+ * dasselbe Haus, nur ein anderes Zimmer. app.css wird vorher geladen und
+ * bringt die Grundlagen mit; hier steht nur, was diese Seite eigens braucht.
+ */
+
+.gsd-seite{background:var(--paper,#f6f1e7)}
+
+/* ---- Kopf ------------------------------------------------------------ */
+.g-kopf{padding:34px 0 10px;border-bottom:1px solid #e0d8c7}
+.g-eyebrow{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:11px;
+  letter-spacing:.16em;text-transform:uppercase;color:#8a8070;margin-bottom:10px}
+.g-kopf h1{font-size:34px;margin:0 0 6px;letter-spacing:-.01em}
+.g-ziel{margin:0 0 14px;color:#6f6a60;font-size:15px}
+.g-nav a{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:12px;
+  color:#8a8070;text-decoration:none;border-bottom:1px dotted #bdb4a2}
+.g-nav a:hover{color:var(--flecha,#c2410c)}
+
+/* ---- Blöcke ---------------------------------------------------------- */
+.g-block{padding:26px 0;border-bottom:1px solid #e8e1d2}
+.g-block:last-of-type{border-bottom:0}
+.g-block h2{font-size:21px;margin:0 0 12px}
+.g-text{margin:0 0 14px;line-height:1.65}
+.g-klein{font-size:12px;line-height:1.55;color:#8a8070;margin:10px 0 0}
+.g-hinweis{font-size:13px;line-height:1.55;color:#6f6a60;background:#efe8da;
+  padding:12px 14px;border-radius:6px;margin:14px 0 0}
+.g-leer{color:#8a8070;font-size:14px;margin:12px 0 0}
+.g-stand{font-size:12px;color:#6f6a60;margin:8px 0 0;min-height:1.2em}
+.g-stand.schief,.schief{color:#c2410c}
+
+/* ---- Kacheln --------------------------------------------------------- */
+.kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.kachel{background:#fffdf8;border:1px solid #e4dccb;border-radius:8px;padding:13px 14px}
+.kachel b{display:block;font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.kachel span{display:block;font-family:"Spline Sans Mono",ui-monospace,monospace;
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8070;margin-top:5px}
+.kachel i{display:block;font-style:normal;font-size:11px;color:#a49c8b;margin-top:3px}
+
+/* ---- Essen eintragen -------------------------------------------------- */
+.ess-neu{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 0}
+.ess-neu input[type=text]{flex:1 1 15em;font:inherit;font-size:16px;padding:11px 13px;
+  border:1px solid #cfc7b5;border-radius:7px;background:#fffdf8;color:#2a2722}
+.ess-neu input[type=time]{font:inherit;font-family:"Spline Sans Mono",ui-monospace,monospace;
+  font-size:15px;padding:11px;border:1px solid #cfc7b5;border-radius:7px;background:#fffdf8}
+.ess-neu button{font:inherit;font-size:15px;padding:11px 20px;border:0;border-radius:7px;
+  background:#2f4f4a;color:#f6f1e7;cursor:pointer}
+.ess-neu button:hover{background:#3d635d}
+.ess-neu button:disabled{opacity:.5;cursor:default}
+
+/* ---- Tagessumme ------------------------------------------------------- */
+.ess-summe{margin:18px 0 6px}
+.summe-gross b{font-size:30px;letter-spacing:-.02em}
+.summe-gross span{font-size:13px;color:#8a8070;margin-left:7px}
+.summe-balken{height:7px;background:#e4dccb;border-radius:4px;overflow:hidden;margin:9px 0 7px}
+.summe-balken i{display:block;height:100%;background:#2f4f4a;border-radius:4px;
+  transition:width .3s ease}
+.summe-balken i.drueber{background:#c2410c}
+.summe-rest{font-size:13px;color:#6f6a60;margin:0}
+
+/* ---- Die Liste -------------------------------------------------------- */
+.ess-liste{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.ess-zeile{background:#fffdf8;border:1px solid #e4dccb;border-radius:8px;padding:12px 14px}
+.ess-kopf{display:flex;align-items:baseline;gap:10px}
+.ess-zeit{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:12px;color:#8a8070;
+  flex:0 0 auto}
+.ess-was{flex:1 1 auto;line-height:1.45}
+.ess-weg{flex:0 0 auto;border:0;background:none;color:#bdb4a2;font-size:21px;line-height:1;
+  cursor:pointer;padding:0 3px}
+.ess-weg:hover{color:#c2410c}
+.ess-zahlen{display:flex;flex-wrap:wrap;gap:12px;margin-top:9px}
+.ess-wert{display:flex;align-items:center;gap:5px;font-family:"Spline Sans Mono",ui-monospace,monospace;
+  font-size:11px;color:#8a8070}
+.ess-wert input{width:4.4em;font:inherit;font-size:13px;color:#2a2722;padding:4px 6px;
+  border:1px solid #e0d8c7;border-radius:5px;background:#f9f5ec;text-align:right}
+.ess-wert input:focus{border-color:#2f4f4a;background:#fffdf8;outline:none}
+/* Geschätzte Zahlen stehen blasser da als nachgerechnete — man soll auf einen
+   Blick sehen, welche Zahl geraten ist. */
+.ess-wert.ist-geschaetzt input{color:#8a8070;border-style:dashed}
+.ess-hinweis{font-size:12px;color:#6f6a60;margin:8px 0 0;font-style:italic}
+.ess-marke{font-size:11px;color:#a49c8b;margin:6px 0 0}
+
+/* ---- Fuß -------------------------------------------------------------- */
+.g-fuss{padding:22px 0 34px;border-top:1px solid #e0d8c7;margin-top:10px}
+.g-fuss .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:11px;color:#8a8070}
+.g-fuss a{color:#a49c8b;text-decoration:none;border-bottom:1px dotted #bdb4a2}
+.g-fuss a:hover{color:var(--flecha,#c2410c)}
+
+@media (max-width:520px){
+  .g-kopf h1{font-size:28px}
+  .ess-neu input[type=text]{flex:1 1 100%}
+}

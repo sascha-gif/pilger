@@ -330,6 +330,12 @@ final class Schema
             require_once APP_ROOT . '/db/migrations/051_schlaf_und_morgenpost.php';
             migration_051($db);
         });
+
+        // Essen und Trinken — von Hand, weil Google es nicht herausgibt.
+        $apply('052_essen', static function (Database $db): void {
+            require_once APP_ROOT . '/db/migrations/052_essen.php';
+            migration_052($db);
+        });
     }
 
     /** @return array<int,string> */

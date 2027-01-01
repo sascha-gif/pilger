@@ -111,6 +111,15 @@ RUN printf '%s\n' \
       > /etc/apache2/conf-available/pilger-haertung.conf \
  && a2enconf pilger-haertung
 
+# Kurze Adressen ohne .php. /gesundheit ist der Name, /google der, den Sascha
+# vorgeschlagen hat — beide zeigen auf dieselbe Seite, damit keiner von beiden
+# ins Leere läuft, wenn er das eine tippt und das andere im Kopf hat.
+RUN printf '%s\n' \
+      'RewriteEngine On' \
+      'RewriteRule ^/(gesundheit|google)/?$ /gesundheit.php [L]' \
+      > /etc/apache2/conf-available/pilger-wege.conf \
+ && a2enconf pilger-wege
+
 # Welcher Stand steckt in diesem Image? Steht spaeter im Seitenfuss.
 ARG GIT_COMMIT=unbekannt
 ARG BUILD_TIME=

@@ -343,6 +343,65 @@ Tagblöcke. Beim allerersten Eintrag gibt es noch keinen einzigen — und genau
 dann wird er gebraucht. Beim ersten Anlauf stand er drinnen, und der Test fiel
 prompt darauf herein.
 
+## Gesundheit & Essen: eine eigene Seite, nicht im Camino-Plan
+
+Der Camino ist abgeschlossen und soll bleiben, wie er am 30.09. war. Was 2027
+vorhat — zehn bis fünfzehn Kilo, mit Sport und Essen — ist ein anderes
+Vorhaben und steht deshalb unter **`/gesundheit`** (`/google` führt auf
+dieselbe Seite, beides per Rewrite aus dem Dockerfile).
+
+**Geteilt wird trotzdem alles, was sich teilen lässt:** dieselbe Datenbank,
+dasselbe Passwort, derselbe Container. Die Gesundheitsdaten liegen seit dem
+Camino in `health_days`; ein zweites Projekt daneben hieße, sie zu kopieren
+oder zu spiegeln — und beides ginge irgendwann auseinander.
+
+Umgezogen ist dabei die **Morgenpost-Karte**: sie stand kurz im Camino-Plan
+unter Google Health, was falsch war. Sie liegt jetzt als
+`public/teile/morgenpost-karte.php` und wird nur von der neuen Seite
+eingebunden; ihr JavaScript ist aus `tagebuch.js` heraus in
+`assets/gesundheit.js` gewandert.
+
+### Essen: in Worten rein, Zahlen raus
+
+Google gibt Ernährung nicht heraus (nur `nutrition.writeonly`), also wird
+eingetippt — aber **in Worten, nicht in Zahlen**. „Zwei Eier, Toast, Kaffee
+mit Milch" ist das, was jemand um sieben Uhr aufschreibt; „312 kcal, 21 g
+Protein" ist es nicht. Claude schätzt die Nährwerte daraus, **einmal beim
+Eintragen**, nicht bei jedem Aufruf neu.
+
+Drei Regeln, die daran hängen:
+
+- **Der Rohtext bleibt.** Eine Schätzung ist eine Schätzung; wer später
+  genauer rechnet, braucht das Original und nicht die Zahl, die ein Modell
+  einmal daraus gemacht hat. Gleiche Regel wie beim Tagebuch.
+- **Geschätzt sieht anders aus als nachgerechnet.** Geschätzte Zahlen stehen
+  blasser und mit gestricheltem Rand da. Wer eine überschreibt, nimmt der
+  Zeile die Markierung — man sieht auf einen Blick, welcher Zahl man trauen
+  kann.
+- **Ohne Claude-Schlüssel geht es trotzdem**, nur ohne Zahlen. Ein Tagebuch,
+  das nichts annimmt, weil ein Schlüssel fehlt, wäre schlechter als eines mit
+  Lücken.
+
+**`offen` steht überall mit dabei.** 900 kcal sehen nach einem sehr guten Tag
+aus, solange nicht danebensteht, dass drei Einträge ohne Zahlen dabei sind.
+Die Morgenpost sagt es deshalb ausdrücklich dazu und rechnet **nicht** hoch.
+
+### Essen in der Morgenpost
+
+Berichtet wird **gestern**, nicht heute: morgens um halb sieben hat der
+laufende Tag noch nichts gesehen. Der Wochenschnitt daneben zählt nur Tage,
+an denen wirklich alles erfasst war (`offen === 0`) und mindestens drei davon
+— ein Tag mit drei ungeschätzten Einträgen zöge den Schnitt sonst nach unten
+und sähe aus wie Disziplin.
+
+### Eine Zeile, eine Datei
+
+`public/teile/essen-zeile.php` wird an zwei Stellen gebraucht: beim Aufbau der
+Seite und wenn JavaScript nach dem Eintragen eine Zeile nachschiebt. Deshalb
+schickt `essen.eintragen` das fertige HTML gleich mit zurück. Zwei Fassungen
+derselben Zeile — eine in PHP, eine in JavaScript — laufen auseinander, sobald
+jemand eine davon anfasst.
+
 ## Die Morgenpost ersetzt das Fitbit-Abo
 
 Das Google-/Fitbit-Abo lief aus, und sein Kunststück war keines: Zahlen

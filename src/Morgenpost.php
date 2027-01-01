@@ -26,8 +26,12 @@ final class Morgenpost
 {
     private const CLAUDE = 'https://api.anthropic.com/v1/messages';
 
-    public function __construct(private Database $db, private Gesundheit $gesundheit)
-    {
+    public function __construct(
+        private Database $db,
+        private Gesundheit $gesundheit,
+        private ?Essen $essen = null,
+    ) {
+        $this->essen ??= new Essen($db);
     }
 
     /* ================= Zustand ========================================== */
@@ -189,12 +193,35 @@ final class Morgenpost
             }
         }
 
+        /* Essen wird fuer **gestern** berichtet, nicht fuer heute: morgens um
+           halb sieben hat der Tag noch nichts gesehen, der gestrige dagegen
+           ist vollstaendig. Die Woche daneben zeigt, ob gestern ein Ausreisser
+           war oder der Normalfall. */
+        $essenGestern = $this->essen->summen($gestern, $gestern)[$gestern] ?? null;
+        $essenWoche   = $this->essen->summen(date('Y-m-d', strtotime($heute . ' -7 days')), $gestern);
+
+        $kcalTage = array_values(array_filter(
+            array_map(static fn ($t) => $t['eintraege'] > 0 && $t['offen'] === 0 ? $t['kcal'] : null, $essenWoche),
+            static fn ($v) => $v !== null
+        ));
+
         return [
             'heute'     => $heute,
             'nacht'     => $nacht,
             'gestern'   => $reihe[$gestern] ?? null,
             'vergleich' => $vergleich,
             'tage'      => $reihe,
+            'essen'     => $essenGestern,
+            'essen_ziel' => [
+                'kcal'      => (int) ($this->wert('ziel_kcal') ?? 1700),
+                'protein_g' => (int) ($this->wert('ziel_protein_g') ?? 145),
+            ],
+            /* Nur Tage mitteln, an denen wirklich alles erfasst ist. Ein Tag
+               mit drei ungeschaetzten Eintraegen zieht den Schnitt sonst nach
+               unten und sieht aus wie Disziplin. */
+            'essen_woche' => count($kcalTage) >= 3
+                ? ['kcal' => array_sum($kcalTage) / count($kcalTage), 'tage' => count($kcalTage)]
+                : null,
         ];
     }
 
@@ -218,7 +245,14 @@ final class Morgenpost
             . "2. Was auffällt — aber nur, wenn wirklich etwas auffällt. Ein Wert, der "
             . "deutlich von seinem Wochenschnitt abweicht, ist eine Erwähnung wert; "
             . "drei Prozent Abweichung sind keine.\n"
-            . "3. Ein praktischer Satz für den Tag, falls die Zahlen einen hergeben.\n\n"
+            . "3. Das Essen von gestern, wenn etwas eingetragen wurde: wie es zum Ziel steht "
+            . "und zur Woche. Steht dabei, dass Einträge ohne Zahlen fehlen, sag dazu, dass "
+            . "die Summe zu niedrig ist — rechne sie nicht hoch. Wurde gar nichts eingetragen, "
+            . "erwähne es in einem Halbsatz, nicht als Vorwurf und nicht jeden Tag ausführlich.\n"
+            . "4. Ein praktischer Satz für den Tag, falls die Zahlen einen hergeben.\n\n"
+            . "Das Ziel im Hintergrund: 2027 zehn bis fünfzehn Kilo abnehmen, mit Sport und "
+            . "Essen. Das darf den Ton färben — aber ohne Anfeuern, ohne Ausrufezeichen und "
+            . "ohne tägliche Erinnerung an das Ziel.\n\n"
             . "Keine Diagnosen, keine medizinischen Ratschläge, kein Alarm. Du bist kein "
             . "Arzt und sollst auch nicht so klingen. Keine Floskeln wie „Denk daran, auf "
             . "deinen Körper zu hören\". Wenn die Nacht unauffällig war, sag das in einem "
@@ -314,6 +348,27 @@ final class Morgenpost
                     $zeilen[] = '  ' . $name . ': ' . $wie($g[$f]) . $this->gegen($z, $f, $g[$f], $wie);
                 }
             }
+        }
+
+        $e = $z['essen'] ?? null;
+        if ($e !== null && ($e['eintraege'] ?? 0) > 0) {
+            $zeilen[] = '';
+            $zeilen[] = 'Gegessen gestern (selbst eingetragen):';
+            $zeilen[] = '  ' . number_format((float) $e['kcal'], 0, ',', '.') . ' kcal von '
+                . number_format((float) $z['essen_ziel']['kcal'], 0, ',', '.') . ' als Ziel'
+                . ($z['essen_woche'] !== null
+                    ? '   (Woche: ' . number_format($z['essen_woche']['kcal'], 0, ',', '.')
+                      . ' über ' . $z['essen_woche']['tage'] . ' vollständige Tage)'
+                    : '');
+            $zeilen[] = '  Protein: ' . (int) $e['protein_g'] . ' g von '
+                . (int) $z['essen_ziel']['protein_g'] . ' als Ziel';
+            $zeilen[] = '  ' . (int) $e['eintraege'] . ' Einträge'
+                . ((int) ($e['offen'] ?? 0) > 0
+                    ? ', davon ' . (int) $e['offen'] . ' ohne Zahlen — die Summe ist also zu niedrig'
+                    : '');
+        } elseif ($e === null) {
+            $zeilen[] = '';
+            $zeilen[] = 'Gegessen gestern: nichts eingetragen.';
         }
 
         return implode("\n", $zeilen);

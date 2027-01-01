@@ -267,6 +267,55 @@ try {
             }
             json_out(['ok' => true]);
 
+        case 'essen.eintragen':
+            /* In Worten rein, Zahlen raus. Claude schaetzt einmal beim
+               Eintragen — fehlt der Schluessel, steht der Eintrag trotzdem da,
+               nur ohne Zahlen. */
+            $essen = new Essen($db);
+            $e = $essen->eintragen(
+                (string) ($body['text'] ?? ''),
+                isset($body['tag']) && $body['tag'] !== '' ? substr((string) $body['tag'], 0, 10) : null,
+                isset($body['zeit']) && $body['zeit'] !== '' ? substr((string) $body['zeit'], 0, 5) : null
+            );
+            /* Die fertige Zeile gleich mitschicken. Sie entsteht aus
+               derselben Datei, die auch die Seite benutzt — zwei Fassungen
+               derselben Zeile, eine in PHP und eine in JavaScript, laufen
+               auseinander, sobald jemand eine davon anfasst. */
+            $zeileHtml = '';
+            if (($e['ok'] ?? false) && isset($e['eintrag'])) {
+                $z      = $e['eintrag'];
+                $locked = false;            // wer eintragen darf, darf auch ändern
+                ob_start();
+                require APP_ROOT . '/public/teile/essen-zeile.php';
+                $zeileHtml = (string) ob_get_clean();
+            }
+            json_out(
+                $e + ['summe' => $essen->summe($body['tag'] ?? null), 'zeile_html' => $zeileHtml],
+                ($e['ok'] ?? false) ? 200 : 422
+            );
+
+        case 'essen.korrigieren':
+            if ($id <= 0) {
+                json_out(['ok' => false, 'error' => 'Ungültige ID.'], 400);
+            }
+            $essen = new Essen($db);
+            if (!$essen->korrigieren($id, $body)) {
+                json_out(['ok' => false, 'error' => 'Nichts geändert.'], 422);
+            }
+            $eintrag = $essen->eintrag($id);
+            json_out(['ok' => true, 'eintrag' => $eintrag, 'summe' => $essen->summe($eintrag['day_iso'] ?? null)]);
+
+        case 'essen.loeschen':
+            if ($id <= 0) {
+                json_out(['ok' => false, 'error' => 'Ungültige ID.'], 400);
+            }
+            $essen   = new Essen($db);
+            $eintrag = $essen->eintrag($id);
+            if ($eintrag === null || !$essen->loeschen($id)) {
+                json_out(['ok' => false, 'error' => 'Eintrag nicht gefunden.'], 404);
+            }
+            json_out(['ok' => true, 'summe' => $essen->summe($eintrag['day_iso'])]);
+
         case 'morgenpost.setzen':
             /* Die Zugangsdaten fuers Postfach. Zurueckgegeben wird nie das
                Passwort, nur ob eines da ist — wie bei den anderen Schluesseln. */

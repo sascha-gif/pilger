@@ -1,69 +1,187 @@
 <?php
 /**
- * Rückkehr von Google nach der Anmeldung.
+ * pilger.milsh.com/gesundheit — Schlaf, Puls, Schritte, Essen.
  *
- * Diese Adresse muss in der Google Cloud Console als autorisierte
- * Weiterleitungs-URI eingetragen sein, sonst lehnt Google schon vor dem
- * Zustimmungsbildschirm ab:
+ * Eine eigene Seite, **nicht** im Camino-Plan. Der ist fertig und soll so
+ * bleiben, wie er am 30.09. war; was jetzt kommt, ist ein anderes Vorhaben
+ * mit anderem Zeithorizont: 2027, zehn bis fünfzehn Kilo, Sport und Essen.
  *
- *   https://pilger.milsh.com/gesundheit.php
+ * Geteilt wird trotzdem alles, was sich teilen lässt — dieselbe Datenbank,
+ * dasselbe Passwort, derselbe Container. Die Gesundheitsdaten liegen seit dem
+ * Camino in `health_days`; ein zweites Projekt daneben aufzumachen, hieße sie
+ * zu kopieren oder zu spiegeln, und beides ginge irgendwann auseinander.
  */
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
+require APP_ROOT . '/src/gate.php';
 
-if (!may_write()) {
-    http_response_code(403);
-    header('Content-Type: text/plain; charset=utf-8');
-    exit('Nicht angemeldet.');
-}
+$locked = !may_write();
 
+$heute      = date('Y-m-d');
+$gestern    = date('Y-m-d', strtotime('-1 day'));
 $gesundheit = new Gesundheit($db);
+$morgenpost = new Morgenpost($db, $gesundheit);
+$essen      = new Essen($db);
 
-$ergebnis = ['ok' => false, 'meldung' => 'Unerwartete Rückmeldung von Google.'];
+$gStand = $gesundheit->stand();
+$mStand = $morgenpost->stand();
+$zahlen = $morgenpost->zahlen($heute);
+$heutEssen = $essen->tag($heute);
+$summe     = $essen->summe($heute);
+$s         = $repo->settings();
 
-if (isset($_GET['error'])) {
-    $ergebnis['meldung'] = match ((string) $_GET['error']) {
-        'access_denied' => 'Du hast den Zugriff abgelehnt — es wurde nichts verbunden.',
-        'redirect_uri_mismatch' => 'Google kennt diese Rückkehr-Adresse nicht. In der Cloud Console '
-            . 'muss unter „Autorisierte Weiterleitungs-URIs" genau ' . $gesundheit->weiterleitung() . ' stehen.',
-        default => 'Google meldet: ' . (string) $_GET['error'],
-    };
-} elseif (isset($_GET['code'])) {
-    $ergebnis = $gesundheit->codeEinloesen((string) $_GET['code'], (string) ($_GET['state'] ?? ''));
-
-    // Direkt die letzten Wochen mitnehmen, damit die Seite nicht leer bleibt.
-    if ($ergebnis['ok']) {
-        $holen = $gesundheit->holen(date('Y-m-d', strtotime('-30 days')), date('Y-m-d'));
-        $ergebnis['meldung'] .= ' ' . $holen['meldung'];
-    }
+/** Minuten als 6:29 h oder 34 Min. */
+function h_dauer(?int $m): string
+{
+    if ($m === null) { return '—'; }
+    return $m < 60 ? $m . ' Min' : intdiv($m, 60) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT) . ' h';
 }
 
-http_response_code($ergebnis['ok'] ? 200 : 400);
-header('Content-Type: text/html; charset=utf-8');
-header('X-Robots-Tag: noindex, nofollow');
+/** Eine Kennzahl mit ihrem Wochenvergleich. */
+function h_kachel(string $name, ?string $wert, ?string $vergleich = null): string
+{
+    return '<div class="kachel"><b>' . h($wert ?? '—') . '</b><span>' . h($name) . '</span>'
+        . ($vergleich !== null ? '<i>' . h($vergleich) . '</i>' : '') . '</div>';
+}
+
+$n = $zahlen['nacht'];
+$g = $zahlen['gestern'];
 ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><?= $ergebnis['ok'] ? 'Verbunden' : 'Nicht verbunden' ?> — Camino 2026</title>
-<style>
-  body{font-family:system-ui,-apple-system,sans-serif;background:#232a2e;color:#f6f0e2;
-       min-height:100vh;display:flex;align-items:center;justify-content:center;margin:0;padding:24px;line-height:1.55}
-  div{max-width:32rem;background:#fbf7ec;color:#1d2326;padding:24px 26px;
-      border-left:3px solid <?= $ergebnis['ok'] ? '#2e7d32' : '#a4341f' ?>}
-  h1{font-size:21px;margin:0 0 10px}
-  p{margin:0 0 14px}
-  a{display:inline-block;background:#232a2e;color:#f6f0e2;text-decoration:none;padding:11px 16px;font-weight:600}
-</style>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Gesundheit</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/gesundheit.css">
 </head>
-<body>
-<div>
-  <h1><?= $ergebnis['ok'] ? 'Google Health ist verbunden' : 'Es hat nicht geklappt' ?></h1>
-  <p><?= h($ergebnis['meldung']) ?></p>
-  <a href="/#countdown">Zurück zum Plan</a>
-</div>
+<body class="gsd-seite">
+
+<header class="g-kopf">
+  <div class="wrap">
+    <div class="g-eyebrow">pilger.milsh.com</div>
+    <h1>Gesundheit</h1>
+    <p class="g-ziel">
+      2027: <b>zehn bis fünfzehn Kilo</b> runter, mit Sport und Essen.
+      <?php if (($s['ziel_gewicht_kg'] ?? '') !== ''): ?>
+        Ziel <?= h((string) $s['ziel_gewicht_kg']) ?> kg.
+      <?php endif; ?>
+    </p>
+    <nav class="g-nav"><a href="index.php">← Camino 2026</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ Heute in Zahlen ============ -->
+  <section class="g-block">
+    <h2>Die Nacht und gestern</h2>
+    <div class="kacheln">
+      <?php
+        $v = static fn (string $f, callable $wie): ?string =>
+            ($zahlen['vergleich'][$f]['woche'] ?? null) === null
+                ? null : 'Woche ' . $wie($zahlen['vergleich'][$f]['woche']);
+
+        echo h_kachel('geschlafen',
+            $n ? h_dauer(isset($n['schlaf_min']) ? (int) $n['schlaf_min'] : null) : null,
+            $v('schlaf_min', fn ($x) => h_dauer((int) round($x))));
+        echo h_kachel('Tiefschlaf',
+            $n && ($n['schlaf_tief_min'] ?? null) !== null ? h_dauer((int) $n['schlaf_tief_min']) : null);
+        echo h_kachel('Ruhepuls',
+            $g && ($g['hr_ruhe'] ?? null) !== null ? (int) $g['hr_ruhe'] . ' bpm' : null,
+            $v('hr_ruhe', fn ($x) => round($x) . ' bpm'));
+        echo h_kachel('Schritte gestern',
+            $g && ($g['steps'] ?? null) !== null ? number_format((float) $g['steps'], 0, ',', '.') : null,
+            $v('steps', fn ($x) => number_format($x, 0, ',', '.')));
+        echo h_kachel('Gewicht',
+            $g && ($g['gewicht_kg'] ?? null) !== null ? number_format((float) $g['gewicht_kg'], 1, ',', '.') . ' kg' : null,
+            $v('gewicht_kg', fn ($x) => number_format($x, 1, ',', '.') . ' kg'));
+      ?>
+    </div>
+    <?php if ($n === null): ?>
+      <p class="g-hinweis">Für heute und gestern liegt kein Schlaf vor. Entweder hat die Uhr
+        noch nicht synchronisiert, oder die Verbindung zu Google braucht das Schlaf-Recht —
+        das gibt es erst, seit die Morgenpost gebaut wurde. Einmal neu verbinden hilft.</p>
+    <?php endif; ?>
+  </section>
+
+  <!-- ============ Essen ============ -->
+  <section class="g-block" id="essen">
+    <h2>Essen &amp; Trinken</h2>
+    <p class="g-text">
+      Schreib hin, was es war — in Worten, nicht in Zahlen. <b>Zwei Eier, Toast,
+      Kaffee mit Milch</b> reicht. Die Nährwerte schätzt Claude daraus; was dabei
+      herauskommt, steht in der Zeile und lässt sich antippen und überschreiben.
+      <?php if (!$essen->kannSchaetzen()): ?>
+        <br><b class="schief">Ohne Claude-Schlüssel gibt es keine Zahlen</b> — eingetragen
+        wird trotzdem, nachschätzen geht später.
+      <?php endif; ?>
+    </p>
+
+    <form class="ess-neu" id="essNeu" onsubmit="return false">
+      <input type="text" id="essText" placeholder="Was gab es?" autocomplete="off"<?= $locked ? ' disabled' : '' ?>>
+      <input type="time" id="essZeit" value="<?= h(date('H:i')) ?>"<?= $locked ? ' disabled' : '' ?>>
+      <button type="submit" id="essAdd"<?= $locked ? ' disabled' : '' ?>>Eintragen</button>
+    </form>
+    <p class="g-stand" id="essStand"></p>
+
+    <div class="ess-summe" id="essSumme"
+         data-ziel-kcal="<?= (int) $summe['ziel_kcal'] ?>"
+         data-ziel-protein="<?= (int) $summe['ziel_protein_g'] ?>">
+      <?php require __DIR__ . '/teile/essen-summe.php'; ?>
+    </div>
+
+    <ul class="ess-liste" id="essListe">
+      <?php foreach ($heutEssen as $z): ?>
+        <?php require __DIR__ . '/teile/essen-zeile.php'; ?>
+      <?php endforeach; ?>
+    </ul>
+    <?php if (!$heutEssen): ?>
+      <p class="g-leer" id="essLeer">Heute noch nichts eingetragen.</p>
+    <?php endif; ?>
+  </section>
+
+  <!-- ============ Morgenpost ============ -->
+  <section class="g-block">
+    <h2>Morgenpost</h2>
+    <?php require __DIR__ . '/teile/morgenpost-karte.php'; ?>
+  </section>
+
+  <!-- ============ Google Health ============ -->
+  <section class="g-block">
+    <h2>Woher die Zahlen kommen</h2>
+    <p class="g-text">
+      Schlaf, Puls, Schritte und Gewicht holt der Server nachts aus deinem
+      <b>Google-Health-Konto</b>, das auf die Fitbit-Daten zeigt.
+      <?php if ($gStand['verbunden']): ?>
+        Verbunden<?= $gStand['tage'] ? ', ' . (int) $gStand['tage'] . ' Tage in der Datenbank' : '' ?>.
+      <?php else: ?>
+        <b class="schief">Noch nicht verbunden.</b>
+      <?php endif; ?>
+      Eingerichtet wird das weiterhin im Camino-Plan unter <i>Tagebuch</i> —
+      <a href="index.php#tagebuch">dort entlang</a>.
+    </p>
+    <p class="g-klein">
+      <b>Essen und Trinken kommen dort nicht her und können es nicht.</b> Google
+      hat für Ernährung nur ein Schreibrecht, kein Leserecht — herausholen lässt
+      sich nichts. Deshalb das Feld oben.
+    </p>
+  </section>
+
+</main>
+
+<footer class="g-fuss">
+  <div class="wrap">
+    <span>Gesundheit · <?= h(date('d.m.Y')) ?></span>
+    <span><a href="index.php">Camino 2026</a></span>
+  </div>
+</footer>
+
+<script>window.PILGER_HEUTE = <?= json_encode($heute) ?>;</script>
+<script src="assets/gesundheit.js"></script>
 </body>
 </html>

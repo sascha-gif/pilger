@@ -363,6 +363,20 @@ leer. Wie weit die Reise reicht, steht in `settings` (`reise_ende`,
 in `text_raw` — der wird nie überschrieben. Jeder erneute Ausbau setzt wieder
 darauf auf, nicht auf der ausgebauten Fassung.
 
+## Gesundheit & Essen — eigene Seite
+
+Unter **`/gesundheit`** (auch `/google`). **Der Camino-Plan bleibt, wie er
+am 30.09. war** — was 2027 vorhat, steht woanders: zehn bis fünfzehn Kilo
+runter, mit Sport und Essen. Geteilt werden Datenbank, Passwort und
+Container; die Gesundheitsdaten liegen ohnehin seit dem Camino in
+`health_days`.
+
+Essen wird **in Worten** eingetippt, nicht in Zahlen — Claude schätzt die
+Nährwerte einmal beim Eintragen. Der Rohtext bleibt erhalten, geschätzte
+Zahlen stehen blasser da als nachgerechnete, und `offen` (Einträge ohne
+Zahlen) steht überall mit dabei, damit eine zu niedrige Tagessumme nicht
+nach einem guten Tag aussieht.
+
 ## Morgenpost
 
 Jeden Morgen um 6:40 eine Mail: was die Nacht war, was der gestrige Tag
