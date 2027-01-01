@@ -171,14 +171,37 @@ final class Database
         });
     }
 
+    /**
+     * Mehrere Schreibvorgaenge als einen.
+     *
+     * Die Pruefung auf `inTransaction()` sieht nach Gürtel und Hosenträger
+     * aus, ist aber beides wert. **MySQL beendet eine Transaktion bei DDL
+     * von selbst** — CREATE TABLE, ALTER TABLE, CREATE INDEX committen
+     * implizit. Steht so etwas versehentlich in einer Transaktion, war sie
+     * danach weg, und der Aufruf hier lief auf eine PDO-Ausnahme:
+     * „There is no active transaction".
+     *
+     * Im Erfolgsfall ist das nur hässlich. Im Fehlerfall ist es schlimmer:
+     * der `rollBack()` im catch wirft dann seinerseits, **an die Stelle der
+     * Ausnahme, die man eigentlich sehen wollte**. Genau so ist es bei
+     * Migration 052 passiert — die Seite meldete 503 mit „There is no active
+     * transaction", und was wirklich schiefging, stand nirgends.
+     *
+     * Die Regel bleibt trotzdem: DDL gehört nicht in eine Transaktion, siehe
+     * Migration 008. Das hier ist das Netz darunter, nicht die Erlaubnis.
+     */
     public function transaction(callable $fn): void
     {
         $this->pdo->beginTransaction();
         try {
             $fn($this);
-            $this->pdo->commit();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->commit();
+            }
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }

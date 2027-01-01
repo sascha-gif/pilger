@@ -343,6 +343,29 @@ Tagblöcke. Beim allerersten Eintrag gibt es noch keinen einzigen — und genau
 dann wird er gebraucht. Beim ersten Anlauf stand er drinnen, und der Test fiel
 prompt darauf herein.
 
+## DDL gehört nicht in eine Transaktion
+
+Migration 052 legte `food_log` innerhalb von `$db->transaction(...)` an. Gegen
+SQLite lief das durch, gegen MariaDB nicht: **MySQL committet bei DDL
+implizit** — CREATE TABLE, ALTER TABLE, CREATE INDEX beenden die laufende
+Transaktion. Das abschließende `commit()` fand dann keine mehr und warf
+„There is no active transaction"; die Migration brach ab, und **die ganze
+Seite antwortete mit 503**.
+
+Gefunden hat es die CI, nicht der Kaltstart-Vergleich — der läuft gegen
+SQLite und kann diese Klasse von Fehler grundsätzlich nicht sehen. Der
+Container-Job mit echter MariaDB kann es.
+
+**Die Regel, und sie steht seit Migration 008 im Projekt:** Tabellen und
+Spalten außerhalb der Transaktion, Daten darin. 051 und 052 halten sich jetzt
+daran.
+
+**Dazu ein zweiter Fund:** die Meldung verdeckte den eigentlichen Fehler. Im
+`catch` rief `transaction()` `rollBack()` auf — das warf seinerseits, *an die
+Stelle der Ausnahme, die man sehen wollte*. `commit()` und `rollBack()` prüfen
+jetzt vorher `inTransaction()`. Das ist das Netz darunter, nicht die Erlaubnis:
+die Regel oben gilt weiter.
+
 ## Gesundheit & Essen: eine eigene Seite, nicht im Camino-Plan
 
 Der Camino ist abgeschlossen und soll bleiben, wie er am 30.09. war. Was 2027
