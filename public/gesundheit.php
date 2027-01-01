@@ -14,6 +14,29 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
+
+/* ---------------------------------------------------------------------------
+ * Zuerst: die Rückkehr von Google.
+ *
+ * **Diese Adresse ist die Weiterleitungs-URI aus der Google Cloud Console.**
+ * Sie war es schon, bevor hier eine Seite stand — Google schickt den Browser
+ * nach der Zustimmung mit `?code=…` hierher zurück, und erst das Einlösen
+ * dieses Codes macht aus der Zustimmung ein Token.
+ *
+ * Darum steht der Block **vor** allem anderen und beendet die Ausgabe selbst:
+ * wer mit `?code=` kommt, will nicht die Seite sehen, sondern verbunden
+ * werden. Wer ohne kommt, sieht die Seite.
+ *
+ * ⚠️ Die Adresse darf sich nicht ändern. In der Cloud Console steht
+ * `https://pilger.milsh.com/gesundheit.php` eingetragen; eine andere Datei,
+ * ein anderer Pfad oder eine Umleitung davor, und Google lehnt mit
+ * `redirect_uri_mismatch` ab, bevor überhaupt jemand gefragt wird.
+ * ------------------------------------------------------------------------ */
+if (isset($_GET['code']) || isset($_GET['error'])) {
+    require APP_ROOT . '/public/teile/google-rueckkehr.php';
+    exit;
+}
+
 require APP_ROOT . '/src/gate.php';
 
 $locked = !may_write();
@@ -110,6 +133,40 @@ $g = $zahlen['gestern'];
   </section>
 
   <!-- ============ Essen ============ -->
+  <section class="g-block" id="uhr">
+    <h2>Die Uhr</h2>
+    <?php if (!$gStand['zugang']): ?>
+      <p class="g-hinweis">Noch kein Google-Zugang hinterlegt — das steht im
+        <a href="/#tagebuch">Camino-Plan unter Tagebuch</a>.</p>
+    <?php elseif (!$gStand['verbunden']): ?>
+      <p class="g-hinweis"><b>Nicht verbunden.</b> Ohne Verbindung bleiben
+        Schlaf, Puls und Schritte leer.</p>
+      <p><a class="tb-mini" id="gsdVerbinden" href="#">Mit Google verbinden</a></p>
+    <?php else: ?>
+      <p class="g-stand">
+        Verbunden. <b><?= (int) $gStand['tage'] ?></b> Tag<?= (int) $gStand['tage'] === 1 ? '' : 'e' ?>
+        in der Datenbank<?php if ($gStand['letzterTag']) { ?>, zuletzt
+        <?= h(date('d.m.Y', strtotime((string) $gStand['letzterTag']))) ?><?php } ?>.
+        <?php if ($gStand['geholt']): ?>
+          <span class="g-klein">Zuletzt geholt: <?= h((string) $gStand['geholt']) ?>.</span>
+        <?php endif; ?>
+      </p>
+      <?php if ($gStand['fehler']): ?>
+        <p class="g-hinweis">Letzter Abruf meldete: <?= h((string) $gStand['fehler']) ?></p>
+      <?php endif; ?>
+      <p>
+        <button type="button" class="tb-mini" id="gsdHolen">Jetzt holen</button>
+        <span class="g-klein" id="gsdHolenHinweis"></span>
+      </p>
+    <?php endif; ?>
+    <p class="g-klein">
+      Die Uhr schickt nichts hierher. Sie gleicht sich mit der Google-App auf
+      dem Handy ab, die App mit dem Google-Konto, und <b>dieser Server holt es
+      dort ab</b> — jeden Morgen um 6:40 von selbst, bevor die Morgenpost
+      geschrieben wird. Der Knopf ist nur für zwischendurch.
+    </p>
+  </section>
+
   <section class="g-block" id="essen">
     <h2>Essen &amp; Trinken</h2>
     <p class="g-text">

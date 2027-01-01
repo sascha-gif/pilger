@@ -343,6 +343,55 @@ Tagblöcke. Beim allerersten Eintrag gibt es noch keinen einzigen — und genau
 dann wird er gebraucht. Beim ersten Anlauf stand er drinnen, und der Test fiel
 prompt darauf herein.
 
+## `gesundheit.php` ist Googles Rückkehr-Adresse — und war es zuerst
+
+**Diese Datei darf nicht einfach ersetzt werden.** Sie stand in der Google
+Cloud Console als autorisierte Weiterleitungs-URI, bevor dort eine Seite lag:
+
+    https://pilger.milsh.com/gesundheit.php
+
+Nach der Zustimmung schickt Google den Browser mit `?code=…` hierher zurück,
+und erst das Einlösen dieses Codes macht aus der Zustimmung ein Token. Beim
+Umbau auf die Gesundheitsseite ist dieser Teil verlorengegangen — das Verbinden
+mit Google wäre still ins Leere gelaufen, und zwar genau an dem Tag, an dem es
+wegen des neuen Schlaf-Rechts gebraucht wurde.
+
+**Jetzt macht die Datei beides.** Ganz oben, vor allem anderen:
+
+```php
+if (isset($_GET['code']) || isset($_GET['error'])) {
+    require APP_ROOT . '/public/teile/google-rueckkehr.php';
+    exit;
+}
+```
+
+Wer mit `?code=` kommt, will nicht die Seite sehen, sondern verbunden werden.
+Der alte Ablauf steht unverändert in `public/teile/google-rueckkehr.php` und
+gibt seine eigene kleine Seite aus.
+
+**Wenn die Adresse je umzieht**, muss sie in der Cloud Console mit umziehen —
+sonst lehnt Google mit `redirect_uri_mismatch` ab, bevor überhaupt jemand
+gefragt wird. Die Fehlerseite nennt diesen Fall beim Namen und schreibt die
+erwartete Adresse hin.
+
+## Woher die Zahlen kommen: die Uhr schickt nichts
+
+Die Kette hat drei Glieder, und keines davon ist diese App:
+
+1. **Uhr → Handy.** Die Uhr gleicht sich über Bluetooth mit der Google-App ab.
+2. **Handy → Google.** Die App lädt in das Google-Konto hoch.
+3. **Google → Server.** Dieser Server holt über die Google Health API ab
+   (`health.googleapis.com/v4`), mit dem hinterlegten Refresh-Token.
+
+Abgeholt wird an zwei Stellen: **jeden Morgen um 6:40 von selbst** — die
+Morgenpost holt die letzten sieben Tage, bevor sie den Report schreibt
+(`Morgenpost::lauf()`) — und **auf Knopfdruck** unter „Die Uhr" auf
+`/gesundheit` (letzte 30 Tage).
+
+Der Knopf auf der Gesundheitsseite fehlte zunächst: das Abrufen lag nur im
+Camino-Plan unter Tagebuch. Eine Seite, die Gesundheitsdaten zeigt, aber zum
+Aktualisieren in eine andere App schickt, ist unfertig.
+
 ## DDL gehört nicht in eine Transaktion
 
 Migration 052 legte `food_log` innerhalb von `$db->transaction(...)` an. Gegen

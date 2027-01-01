@@ -387,6 +387,20 @@ Zahlen stehen blasser da als nachgerechnete, und `offen` (Einträge ohne
 Zahlen) steht überall mit dabei, damit eine zu niedrige Tagessumme nicht
 nach einem guten Tag aussieht.
 
+## Woher die Zahlen kommen
+
+Die Uhr schickt nichts an diese App. **Uhr → Handy → Google-Konto → Server:**
+die Uhr gleicht sich mit der Google-App ab, die App mit dem Konto, und der
+Server holt es dort über die Google Health API ab. Abgeholt wird **jeden
+Morgen um 6:40 von selbst** (die Morgenpost holt sieben Tage, bevor sie
+schreibt) und **auf Knopfdruck** unter „Die Uhr" auf `/gesundheit`.
+
+⚠️ **`public/gesundheit.php` ist Googles Rückkehr-Adresse** und steht so in
+der Cloud Console. Kommt `?code=` oder `?error=` in der Adresse, übernimmt
+`public/teile/google-rueckkehr.php` und die Seite wird gar nicht erst gebaut.
+Wer die Datei ersetzt oder die Adresse ändert, zerlegt das Verbinden mit
+Google — ohne dass es jemand merkt, bis jemand verbinden will.
+
 ## Morgenpost
 
 Jeden Morgen um 6:40 eine Mail: was die Nacht war, was der gestrige Tag

@@ -27,6 +27,48 @@
     });
   }
 
+  /* ================= Die Uhr ============================================ */
+  /* Der Abruf ist nur fuer zwischendurch — die Morgenpost holt um 6:40
+     ohnehin selbst. Er kann ein paar Sekunden dauern, deshalb sagt der Knopf
+     waehrenddessen, dass er laeuft, statt stumm dazustehen. */
+
+  var holen = document.getElementById('gsdHolen');
+  if (holen) {
+    var hinweis = document.getElementById('gsdHolenHinweis');
+    holen.addEventListener('click', function () {
+      holen.disabled = true;
+      var alt = holen.textContent;
+      holen.textContent = 'Hole …';
+      if (hinweis) hinweis.textContent = '';
+      sendeJson({ action: 'gesundheit.holen' }).then(function (d) {
+        if (hinweis) hinweis.textContent = d.meldung || 'Fertig.';
+        /* Die Kacheln oben kommen vom Server — neu laden ist ehrlicher als
+           sie hier aus der Antwort nachzubauen und dabei auseinanderzulaufen. */
+        setTimeout(function () { location.reload(); }, 900);
+      }).catch(function (err) {
+        holen.disabled = false;
+        holen.textContent = alt;
+        if (hinweis) hinweis.textContent = err.message;
+      });
+    });
+  }
+
+  var verbinden = document.getElementById('gsdVerbinden');
+  if (verbinden) {
+    verbinden.addEventListener('click', function (e) {
+      e.preventDefault();
+      verbinden.textContent = 'Einen Moment …';
+      sendeJson({ action: 'gesundheit.zugang' }).then(function (d) {
+        if (d.url) { location.href = d.url; return; }
+        verbinden.textContent = 'Mit Google verbinden';
+        window.alert('Google hat keine Anmelde-Adresse geliefert.');
+      }).catch(function (err) {
+        verbinden.textContent = 'Mit Google verbinden';
+        window.alert(err.message);
+      });
+    });
+  }
+
   /* ================= Essen ============================================== */
 
   var essText  = document.getElementById('essText');
