@@ -17,6 +17,8 @@ require APP_ROOT . '/src/Auth.php';
 require APP_ROOT . '/src/Aussen.php';
 require APP_ROOT . '/src/Tagebuch.php';
 require APP_ROOT . '/src/Gesundheit.php';
+require APP_ROOT . '/src/Mailer.php';
+require APP_ROOT . '/src/Morgenpost.php';
 require APP_ROOT . '/src/Route.php';
 require APP_ROOT . '/src/Stueckweise.php';
 

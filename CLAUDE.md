@@ -363,6 +363,32 @@ leer. Wie weit die Reise reicht, steht in `settings` (`reise_ende`,
 in `text_raw` — der wird nie überschrieben. Jeder erneute Ausbau setzt wieder
 darauf auf, nicht auf der ausgebauten Fassung.
 
+## Morgenpost
+
+Jeden Morgen um 6:40 eine Mail: was die Nacht war, was der gestrige Tag
+hergab, was auffällt. **Die Zahlen rechnet der Server, die Sätze schreibt
+Claude** — ein Sprachmodell, das selbst Durchschnitte bildet, verrechnet sich
+irgendwann leise.
+
+Drin: Schlaf (Dauer, Phasen, Einschlafzeit, Wachphasen), Ruhe- und
+Durchschnittspuls, Schritte, Strecke, Kalorien, aktive Minuten, Gewicht.
+
+**Nicht drin: Essen und Trinken.** Google hat dafür nur ein Schreibrecht
+(`nutrition.writeonly`), kein Leserecht — hineinschreiben ja, herausholen
+nein. **Apple Health geht gar nicht**, HealthKit liegt nur auf dem Gerät.
+
+Eingerichtet wird in der Seite unter „Morgenpost" (Postfach, Passwort,
+Empfänger, Schalter) — kein Terminal. Verschickt wird erst, wenn alles steht
+*und* der Schalter umgelegt ist. Der Knopf **„Probe schicken"** verschickt
+sofort eine; ein Trockenlauf prüft das Postfach nämlich gerade nicht.
+
+**Schlaf braucht bei Google ein eigenes Recht.** Wer vor dieser Änderung
+verbunden war, muss die Verbindung einmal neu herstellen, sonst bleibt der
+Schlaf leer.
+
+Technik und die Fallstricke (Schlaf über Mitternacht, 25 Einträge je Seite,
+warum ein Schnitt mindestens drei Werte braucht): HANDOVER.md.
+
 ## Der Camino ist gelaufen
 
 **30.09.2026:** angekommen auf der Praza do Obradoiro, Compostela abgeholt,

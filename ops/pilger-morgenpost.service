@@ -1,0 +1,12 @@
+[Unit]
+Description=Morgenpost von pilger.milsh.com verschicken
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Der Container hat die Datenbank und die Schlüssel; der Host hat nur Docker.
+ExecStart=/usr/bin/docker compose -f /opt/pilger-milsh/docker-compose.yml exec -T app php ops/morgenpost.php
+WorkingDirectory=/opt/pilger-milsh
+TimeoutStartSec=300

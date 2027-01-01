@@ -1,0 +1,13 @@
+[Unit]
+Description=Jeden Morgen um 6:40 die Morgenpost
+
+[Timer]
+# 6:40 statt 6:30: zur halben Stunde starten überall Zeitgeber gleichzeitig,
+# und die Uhr soll vorher noch synchronisiert haben.
+OnCalendar=*-*-* 06:40:00
+# Verschlafene Läufe nachholen — der Server könnte nachts aus gewesen sein.
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

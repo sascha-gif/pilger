@@ -324,6 +324,12 @@ final class Schema
             require_once APP_ROOT . '/db/migrations/050_restkilometer.php';
             migration_050($db);
         });
+
+        // Schlaf dazu, und die Morgenpost vorbereiten.
+        $apply('051_schlaf_und_morgenpost', static function (Database $db): void {
+            require_once APP_ROOT . '/db/migrations/051_schlaf_und_morgenpost.php';
+            migration_051($db);
+        });
     }
 
     /** @return array<int,string> */

@@ -428,6 +428,25 @@ footer a{color:var(--flecha)}
 .gsd-lage{font-family:"Spline Sans Mono",monospace;font-size:11px}
 .gsd-lage.ja{color:var(--ok);font-weight:600}
 .gsd-lage.offen{color:var(--stone)}
+/* Die Eingabefelder der Morgenpost. Dieselbe Karte wie Google Health,
+   nur mit einem Formular darin. */
+.gsd-form{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.gsd-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#6f6a60;
+  font-family:"Spline Sans Mono",monospace;letter-spacing:.04em}
+.gsd-form input[type=text],.gsd-form input[type=password],.gsd-form input[type=number]{
+  font:inherit;font-family:"Spline Sans Mono",monospace;font-size:14px;padding:8px 10px;
+  border:1px solid #cfc7b5;border-radius:5px;background:#fffdf8;color:#2a2722}
+/* `.gsd-form label` ist spezifischer als `.gsd-schalter` allein — ohne das
+   `label` davor erbt das Kaestchen die Spaltenform der anderen Felder und
+   steht ueber seinem eigenen Text statt daneben. */
+.gsd-form label.gsd-schalter{flex-direction:row;align-items:center;gap:8px;
+  font-family:inherit;font-size:13px;color:#2a2722;letter-spacing:0;cursor:pointer}
+.gsd-form label.gsd-schalter input{width:auto;margin:0}
+.gsd-knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.gsd-stand{font-size:12px;color:#6f6a60;margin:2px 0 0;min-height:1.2em}
+.gsd-stand.schief{color:#c2410c;font-weight:600}
+.gsd-klein{font-size:11px;line-height:1.5;color:#8a8070;margin:6px 0 0}
+
 .gsd-text{font-size:14px;margin-bottom:12px}
 .gsd-fehler{font-size:13.5px;color:#7e2717;background:#fbeae6;border-left:3px solid #a4341f;
             padding:9px 12px;margin-bottom:12px}

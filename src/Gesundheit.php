@@ -25,10 +25,22 @@ final class Gesundheit
     private const WIDERRUF = 'https://oauth2.googleapis.com/revoke';
     private const BASIS  = 'https://health.googleapis.com/v4/users/me/dataTypes/';
 
-    /** Ohne diese beiden Rechte gibt es weder Schritte noch Ruhepuls. */
+    /**
+     * Ohne diese Rechte gibt es weder Schritte noch Ruhepuls noch Schlaf.
+     *
+     * Schlaf hat bei Google ein **eigenes** Recht und faellt nicht unter
+     * „activity_and_fitness". Wer sich vor dieser Zeile verbunden hat, hat es
+     * nicht erteilt und muss die Verbindung einmal neu herstellen — die
+     * Oberflaeche sagt das auch.
+     *
+     * Was es hier nicht gibt: Essen und Trinken. Google kennt dafuer nur
+     * `nutrition.writeonly`; ein Leserecht existiert in der ganzen
+     * Schnittstelle nicht. Hineinschreiben ja, herausholen nein.
+     */
     private const RECHTE = [
         'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
         'https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly',
+        'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
     ];
 
     /**
@@ -298,6 +310,19 @@ final class Gesundheit
             $bericht[$typ] = ['tage' => $treffer, 'fehler' => null];
         }
 
+        /* ---- Schlaf --------------------------------------------------- */
+        /* Schlaf ist kein Tageswert, sondern eine Sitzung mit Anfang und
+           Ende, und er laeuft ueber Mitternacht. Er wird deshalb nicht
+           hochgerollt, sondern aufgelistet — und dem Tag zugeschlagen, an dem
+           man **aufwacht**, nicht an dem man ins Bett geht. Wer um 23:40 am
+           Montag einschlaeft, hat die Nacht auf Dienstag geschlafen, und so
+           liest es auch jeder Report. */
+        $schlaf = $this->holeSchlaf($von, $bis, $token);
+        foreach ($schlaf['tage'] as $tag => $werte) {
+            $gesammelt[$tag] = ($gesammelt[$tag] ?? []) + $werte;
+        }
+        $bericht['sleep'] = ['tage' => count($schlaf['tage']), 'fehler' => $schlaf['fehler']];
+
         // Der heutige Tag, zweiter Anlauf. Klappt er, ist er dabei; klappt er
         // nicht, merkt es niemand — er kommt spätestens morgen.
         if ($heute > $bis) {
@@ -398,6 +423,179 @@ final class Gesundheit
         ]);
 
         return $this->get($url, $token);
+    }
+
+    /**
+     * Schlaf holen — eine Sitzung, kein Tageswert.
+     *
+     * Drei Dinge machen ihn anders als alles andere hier:
+     *
+     * 1. **Er laeuft ueber Mitternacht.** Zugeschlagen wird er dem Tag, an dem
+     *    man **aufwacht**. Wer Montag 23:40 einschlaeft, hat die Nacht auf
+     *    Dienstag geschlafen — und genau so liest es auch jeder Report. Darum
+     *    wird ab `von` minus einem Tag gesucht: die Nacht, die auf `von`
+     *    endet, hat am Tag davor begonnen.
+     * 2. **Google gibt nur 25 Eintraege je Seite heraus** (steht so in der
+     *    Beschreibung von `pageSize`: fuer `exercise` und `sleep` sind 25
+     *    zugleich Standard und Obergrenze). Beim Nachholen ueber Wochen
+     *    reicht eine Seite also nicht, deshalb die Schleife.
+     * 3. **Nicht jede Sitzung ist eine Nacht.** Ein Nickerchen auf dem Sofa
+     *    steht mit `nap` da und bleibt draussen. Gibt es fuer eine Nacht
+     *    mehrere Sitzungen, gewinnt die, die Google als `mainSleep` markiert;
+     *    ohne Markierung die laengere.
+     *
+     * @return array{tage: array<string, array<string, int|string>>, fehler: ?string}
+     */
+    private function holeSchlaf(string $von, string $bis, string $token): array
+    {
+        $ab     = (new DateTimeImmutable($von))->modify('-1 day')->format('Y-m-d');
+        $bisEx  = (new DateTimeImmutable($bis))->modify('+1 day')->format('Y-m-d');
+        $filter = sprintf(
+            'sleep.interval.civil_start_time >= "%s" AND sleep.interval.civil_start_time < "%s"',
+            $ab,
+            $bisEx
+        );
+
+        $punkte = [];
+        $seite  = null;
+        $fehler = null;
+
+        /* Die Obergrenze ist eine Sicherung, keine Erwartung: 40 Seiten sind
+           1000 Naechte. Ohne sie haenge die Schleife an einem Seitenzeiger,
+           der sich nicht aendert. */
+        for ($runde = 0; $runde < 40; $runde++) {
+            $abfrage = ['filter' => $filter, 'pageSize' => 25];
+            if ($seite !== null && $seite !== '') {
+                $abfrage['pageToken'] = $seite;
+            }
+
+            $antwort = $this->get(self::BASIS . 'sleep/dataPoints?' . http_build_query($abfrage), $token);
+
+            if (isset($antwort['error'])) {
+                /* Der haeufigste Fall hier ist ein fehlendes Recht: wer sich
+                   verbunden hat, bevor `sleep.readonly` in RECHTE stand, hat
+                   es nie erteilt. Das darf die anderen Typen nicht mitreissen. */
+                $fehler = (string) $antwort['error'];
+                break;
+            }
+
+            foreach ($antwort['dataPoints'] ?? [] as $p) {
+                $punkte[] = $p;
+            }
+
+            $seite = $antwort['nextPageToken'] ?? null;
+            if ($seite === null || $seite === '') {
+                break;
+            }
+        }
+
+        return ['tage' => self::schlafAusPunkten($punkte), 'fehler' => $fehler];
+    }
+
+    /**
+     * Aus Googles Schlaf-Punkten Tageszeilen machen.
+     *
+     * Vom Abrufen getrennt, damit sich die Regeln pruefen lassen, ohne ein
+     * Google-Konto zu haben: Nickerchen raus, Hauptschlafphase sticht,
+     * zugeschlagen wird dem Tag des Aufwachens.
+     *
+     * @param  array<int,array<string,mixed>> $punkte
+     * @return array<string, array<string, int|string>>
+     */
+    private static function schlafAusPunkten(array $punkte): array
+    {
+        $tage  = [];
+        $haupt = [];
+
+        foreach ($punkte as $p) {
+            $s = $p['sleep'] ?? $p;
+
+            $meta = $s['metadata'] ?? [];
+            if (!empty($meta['nap'])) {
+                continue;
+            }
+
+            $iv  = $s['interval'] ?? [];
+            $tag = self::zivilTag($iv['civilEndTime'] ?? null);
+            if ($tag === null) {
+                continue;
+            }
+
+            $z     = $s['summary'] ?? [];
+            $werte = [];
+
+            foreach ([
+                'minutesAsleep'       => 'schlaf_min',
+                'minutesAwake'        => 'schlaf_wach_min',
+                'minutesToFallAsleep' => 'schlaf_einschlaf_min',
+            ] as $feld => $spalte) {
+                if (isset($z[$feld]) && is_numeric($z[$feld])) {
+                    $werte[$spalte] = (int) $z[$feld];
+                }
+            }
+
+            foreach ($z['stagesSummary'] ?? [] as $st) {
+                $spalte = match ((string) ($st['type'] ?? '')) {
+                    'DEEP'  => 'schlaf_tief_min',
+                    'REM'   => 'schlaf_rem_min',
+                    'LIGHT' => 'schlaf_leicht_min',
+                    default => null,
+                };
+                if ($spalte !== null && isset($st['minutes']) && is_numeric($st['minutes'])) {
+                    $werte[$spalte] = (int) $st['minutes'];
+                }
+            }
+
+            if (($uhr = self::zivilUhr($iv['civilStartTime'] ?? null)) !== null) { $werte['schlaf_von'] = $uhr; }
+            if (($uhr = self::zivilUhr($iv['civilEndTime'] ?? null))   !== null) { $werte['schlaf_bis'] = $uhr; }
+
+            if ($werte === []) {
+                continue;
+            }
+
+            $istHaupt = !empty($meta['mainSleep']);
+
+            /* Die Hauptschlafphase sticht alles. Zwischen zwei gleichrangigen
+               gewinnt die laengere — zwei kurze Abschnitte derselben Nacht
+               sollen sich nicht gegenseitig ueberschreiben. */
+            $nehmen = !isset($tage[$tag])
+                || ($istHaupt && empty($haupt[$tag]))
+                || ($istHaupt === !empty($haupt[$tag])
+                    && ($werte['schlaf_min'] ?? 0) > ($tage[$tag]['schlaf_min'] ?? 0));
+
+            if ($nehmen) {
+                $tage[$tag]  = $werte;
+                $haupt[$tag] = $istHaupt;
+            }
+        }
+
+        return $tage;
+    }
+
+    /** `civilEndTime` → „2026-12-31"; null, wenn das Datum fehlt. */
+    private static function zivilTag(?array $zivil): ?string
+    {
+        $d = $zivil['date'] ?? null;
+        if (!is_array($d) || !isset($d['year'], $d['month'], $d['day'])) {
+            return null;
+        }
+        return sprintf('%04d-%02d-%02d', $d['year'], $d['month'], $d['day']);
+    }
+
+    /**
+     * `civilStartTime` → „23:40".
+     *
+     * Googles TimeOfDay laesst Felder weg, die null sind: Mitternacht kommt
+     * als leeres Objekt an, nicht als hours=0. Darum die Vorgabe 0 statt
+     * einer Pruefung auf Vorhandensein.
+     */
+    private static function zivilUhr(?array $zivil): ?string
+    {
+        $t = $zivil['time'] ?? null;
+        if (!is_array($t)) {
+            return null;
+        }
+        return sprintf('%02d:%02d', (int) ($t['hours'] ?? 0), (int) ($t['minutes'] ?? 0));
     }
 
     /** @return array{year:int,month:int,day:int} */

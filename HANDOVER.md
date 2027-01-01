@@ -343,6 +343,85 @@ Tagblöcke. Beim allerersten Eintrag gibt es noch keinen einzigen — und genau
 dann wird er gebraucht. Beim ersten Anlauf stand er drinnen, und der Test fiel
 prompt darauf herein.
 
+## Die Morgenpost ersetzt das Fitbit-Abo
+
+Das Google-/Fitbit-Abo lief aus, und sein Kunststück war keines: Zahlen
+einsammeln und ein Sprachmodell ein paar Sätze dazu schreiben lassen. Genau
+das macht die App jetzt selbst — **jeden Morgen um 6:40 eine Mail**.
+
+**Die Arbeitsteilung ist Absicht: die Zahlen rechnet PHP, die Sätze schreibt
+Claude.** Ein Sprachmodell, das selbst Durchschnitte bildet, verrechnet sich
+irgendwann leise. Die Vergleiche gegen die letzten 7 und 28 Tage stehen
+deshalb fertig im Auftrag; Claude darf sie nur noch in Worte fassen.
+
+**Was drin ist:** Schlaf (Dauer, Einschlafzeit, Tief/REM/Leicht, Wachphasen),
+Ruhe- und Durchschnittspuls, Schritte, Strecke, Kalorien, aktive Minuten,
+Gewicht.
+
+**Was nicht drin ist, und warum: Essen und Trinken.** Google hat dafür
+ausschließlich ein Schreibrecht (`nutrition.writeonly`); ein Leserecht
+existiert in der ganzen Schnittstelle nicht — geprüft im Discovery-Dokument,
+nicht geraten. Man kann Mahlzeiten hineinschreiben, aber nicht herausholen.
+Eine Zeile „Trinken: —" jeden Morgen wäre eine tägliche Erinnerung an etwas,
+das nie kommt.
+
+**Apple Health geht gar nicht.** HealthKit liegt ausschließlich auf dem
+iPhone, Apple betreibt keinen Server, den man fragen könnte. Der einzige Weg
+wäre eine Kurzbefehl-Automation auf dem Telefon, die Werte an den Server
+schickt.
+
+### Die Teile
+
+| Datei | wofür |
+|---|---|
+| `src/Gesundheit.php` | holt die Daten, **neu: `holeSchlaf()`** |
+| `src/Morgenpost.php` | rechnet die Vergleiche, fragt Claude, baut die Mail |
+| `src/Mailer.php` | SMTP von Hand — kein Composer, und `mail()` geht im Container nicht |
+| `ops/morgenpost.php` | Einstiegspunkt für den Zeitgeber, `--trocken` zeigt nur |
+| `ops/pilger-morgenpost.{service,timer}` | täglich 6:40, `Persistent=true` |
+| `ops/morgenpost-einrichten.sh` | einmalig, für Server die schon laufen |
+
+### Drei Dinge, die beim Bauen auffielen
+
+**Schlaf läuft über Mitternacht.** Er wird dem Tag zugeschlagen, an dem man
+**aufwacht** — wer Montag 23:40 einschläft, hat die Nacht auf Dienstag
+geschlafen. Deshalb sucht `holeSchlaf()` ab `von` minus einem Tag. Nickerchen
+(`nap`) zählen nicht, und gibt es für eine Nacht mehrere Sitzungen, gewinnt
+die mit `mainSleep`, sonst die längere. Google gibt für Schlaf außerdem nur
+**25 Einträge je Seite** heraus, daher die Seitenschleife.
+
+**Ein Schnitt aus einem Wert ist kein Schnitt.** Wer sich einmal pro Woche
+wiegt, bekäme sonst jeden Morgen „Gewicht 88,4 kg (Woche: 88,4 kg)" — den
+Vergleich eines Wertes mit sich selbst, als wäre er eine Erkenntnis.
+Vergleiche brauchen mindestens drei Werte. Gemittelt wird außerdem über die
+Tage **mit** Wert, nicht über Kalendertage: drei Nächte ohne Uhr am Arm
+ergäben sonst einen Schnitt, der nach Schlafmangel aussieht.
+
+**Das Mailpasswort hätte in der Fehlermeldung gestanden.** `Mailer::lies()`
+hängte bei einem Fehler den gesendeten Befehl an die Meldung — und beim
+Anmelden ist der gesendete Befehl das base64-kodierte Passwort. Der Kommentar
+darüber behauptete das Gegenteil. Jetzt bekommt jeder Schritt einen *Namen*
+(„bei Passwort"), nie die gesendete Zeile. Geprüft mit einem Server, der die
+Anmeldung ablehnt: weder Klartext noch Base64 tauchen auf.
+
+### Was geprüft ist und was nicht
+
+Geprüft: die Schlaf-Auswertung gegen 16 erfundene Antworten (Mitternacht,
+Nickerchen, mehrere Sitzungen, kaputte Felder), die Vergleichsrechnung gegen
+einen Datensatz mit Lücken, beide TLS-Wege des Mailers gegen einen echten
+SMTP-Server mit Zertifikatsprüfung, der Passwort-Leck-Fall, und die fertige
+Mail als Bild.
+
+**Nicht geprüft, weil es dafür ein Google-Konto braucht:** ob Googles
+Schlaf-Endpunkt wirklich so antwortet, wie das Discovery-Dokument es
+beschreibt. Der erste echte Abruf ist der Test. Schlägt er fehl, steht der
+Grund in der Karte „Google Health" — und die anderen Datentypen laufen
+weiter, der Schlaf reißt sie nicht mit.
+
+**Wichtig bei der Ersteinrichtung:** Schlaf hat bei Google ein *eigenes*
+Recht. Wer sich vor dieser Änderung verbunden hat, hat es nie erteilt — die
+Verbindung muss einmal neu hergestellt werden, sonst bleibt der Schlaf leer.
+
 ## PHP2Shell: die Warnung vom 21.10.2026 und was daraus folgte
 
 Das BSI stuft **CVE-2026-109618** und **CVE-2026-109619** (BITS-H

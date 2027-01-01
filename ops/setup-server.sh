@@ -109,6 +109,15 @@ systemctl daemon-reload
 systemctl enable --now pilger-update.timer >/dev/null
 ok "Zeitgeber aktiv — der Server holt sich neue Fassungen künftig alle 5 Minuten selbst"
 
+# Die Morgenpost. Der Zeitgeber laeuft ab sofort, verschickt aber nichts,
+# solange in der Oberflaeche kein Postfach hinterlegt und der Schalter nicht
+# umgelegt ist — ops/morgenpost.php steigt dann mit einem Hinweis aus.
+install -m 644 ops/pilger-morgenpost.service /etc/systemd/system/pilger-morgenpost.service
+install -m 644 ops/pilger-morgenpost.timer   /etc/systemd/system/pilger-morgenpost.timer
+systemctl daemon-reload
+systemctl enable --now pilger-morgenpost.timer >/dev/null
+ok "Morgenpost eingerichtet — täglich 6:40, sobald das Postfach in der Seite steht"
+
 say "Prüfung"
 
 # Drei Ebenen, von innen nach außen. Nur die erste beiden sind aussagekräftig:

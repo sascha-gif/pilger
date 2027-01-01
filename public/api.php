@@ -267,6 +267,25 @@ try {
             }
             json_out(['ok' => true]);
 
+        case 'morgenpost.setzen':
+            /* Die Zugangsdaten fuers Postfach. Zurueckgegeben wird nie das
+               Passwort, nur ob eines da ist — wie bei den anderen Schluesseln. */
+            foreach (['mail_host', 'mail_port', 'mail_user', 'mail_pass',
+                      'mail_von', 'mail_an', 'morgenpost_an'] as $feld) {
+                if (array_key_exists($feld, $body)) {
+                    $wert = trim((string) $body[$feld]);
+                    $db->setSetting($feld, $wert === '' ? null : $wert);
+                }
+            }
+            json_out(['ok' => true, 'stand' => (new Morgenpost($db, new Gesundheit($db)))->stand()]);
+
+        case 'morgenpost.probe':
+            /* Einmal wirklich verschicken, bevor man dem Zeitgeber traut.
+               Ein Trockenlauf prueft das Postfach naemlich gerade nicht. */
+            $morgenpost = new Morgenpost($db, new Gesundheit($db));
+            $e = $morgenpost->lauf(false);
+            json_out($e + ['stand' => $morgenpost->stand()], ($e['ok'] ?? false) ? 200 : 422);
+
         case 'schluessel.setzen':
             // Die Schlüssel für Transkription und Glättung. Zurückgegeben wird
             // nie der Wert, nur ob einer da ist.

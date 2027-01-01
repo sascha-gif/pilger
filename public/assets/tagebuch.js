@@ -1489,6 +1489,68 @@
     }, 700);
   });
 
+  /* ================= Morgenpost ========================================= */
+  /* Zwei Knoepfe: speichern und einmal wirklich verschicken. Die Probe ist
+     wichtiger, als sie aussieht — ein Trockenlauf prueft das Postfach nicht,
+     und ein Zeitgeber, der morgens um 6:40 stillschweigend scheitert, faellt
+     erst auf, wenn man ihn vermisst. */
+  var mpStand = document.getElementById('mpStand');
+
+  function mpSag(text, fehler) {
+    if (!mpStand) return;
+    mpStand.textContent = text;
+    mpStand.classList.toggle('schief', !!fehler);
+  }
+
+  function mpFelder() {
+    var pass = (document.getElementById('mpPass') || {}).value || '';
+    var n = {
+      action: 'morgenpost.setzen',
+      mail_host: (document.getElementById('mpHost') || {}).value || '',
+      mail_port: (document.getElementById('mpPort') || {}).value || '587',
+      mail_user: (document.getElementById('mpUser') || {}).value || '',
+      mail_an: (document.getElementById('mpAn') || {}).value || '',
+      morgenpost_an: (document.getElementById('mpAn1') || {}).checked ? '1' : '0'
+    };
+    /* Ein leeres Passwortfeld heisst „nicht angefasst", nicht „loeschen" —
+       sonst loescht jedes Speichern das Passwort, weil das Feld aus gutem
+       Grund nie vorbefuellt wird. */
+    if (pass !== '') n.mail_pass = pass;
+    return n;
+  }
+
+  var mpSpeichern = document.getElementById('mpSpeichern');
+  if (mpSpeichern) {
+    mpSpeichern.addEventListener('click', function () {
+      mpSpeichern.disabled = true;
+      mpSag('Wird gespeichert …');
+      sendeJson(mpFelder())
+        .then(function (a) {
+          var st = a.stand || {};
+          mpSag(st.bereit
+            ? (st.an ? 'Gespeichert. Läuft täglich um 6:40.' : 'Gespeichert, aber ausgeschaltet.')
+            : 'Gespeichert. Es fehlt noch: ' + (st.fehlt || []).join(', '), !st.bereit);
+        })
+        .catch(function (e) { mpSag(e.message, true); })
+        .then(function () { mpSpeichern.disabled = false; });
+    });
+  }
+
+  var mpProbe = document.getElementById('mpProbe');
+  if (mpProbe) {
+    mpProbe.addEventListener('click', function () {
+      mpProbe.disabled = true;
+      mpSag('Hole Daten, frage Claude, verschicke … das dauert einen Moment.');
+      /* Erst speichern, dann probieren: sonst testet man die alten Daten und
+         wundert sich, dass die Korrektur nichts geaendert hat. */
+      sendeJson(mpFelder())
+        .then(function () { return sendeJson({ action: 'morgenpost.probe' }); })
+        .then(function (a) { mpSag('Verschickt an ' + (a.an || '') + ' — sieh ins Postfach.'); })
+        .catch(function (e) { mpSag(e.message, true); })
+        .then(function () { mpProbe.disabled = false; });
+    });
+  }
+
   /* ================= Google Health ====================================== */
   var gsdHinweis = document.getElementById('gsdHinweis');
 
