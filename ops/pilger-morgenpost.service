@@ -7,6 +7,6 @@ Requires=docker.service
 [Service]
 Type=oneshot
 # Der Container hat die Datenbank und die Schlüssel; der Host hat nur Docker.
-ExecStart=/usr/bin/docker compose -f /opt/pilger-milsh/docker-compose.yml exec -T app php ops/morgenpost.php
-WorkingDirectory=/opt/pilger-milsh
+ExecStart=/usr/bin/docker compose -f @APP_DIR@/docker-compose.yml exec -T app php ops/morgenpost.php
+WorkingDirectory=@APP_DIR@
 TimeoutStartSec=300

@@ -103,8 +103,14 @@ chmod +x ops/pilger-update.sh
 # Bewusst ein Verweis statt einer Kopie: eine Kopie würde beim git pull nicht
 # mitwandern, und dann liefe für immer die Fassung vom Tag der Einrichtung.
 ln -sfn "$APP_DIR/ops/pilger-update.sh" /usr/local/bin/pilger-update
-install -m 644 ops/pilger-update.service /etc/systemd/system/pilger-update.service
-install -m 644 ops/pilger-update.timer   /etc/systemd/system/pilger-update.timer
+# @APP_DIR@ ersetzen statt blind kopieren — sonst landet der Platzhalter
+# wörtlich in der Einheit und systemd findet das Verzeichnis nie.
+einheit() {
+  sed "s|@APP_DIR@|$APP_DIR|g" "ops/$1" > "/etc/systemd/system/$1"
+  chmod 644 "/etc/systemd/system/$1"
+}
+einheit pilger-update.service
+einheit pilger-update.timer
 systemctl daemon-reload
 systemctl enable --now pilger-update.timer >/dev/null
 ok "Zeitgeber aktiv — der Server holt sich neue Fassungen künftig alle 5 Minuten selbst"
@@ -112,8 +118,8 @@ ok "Zeitgeber aktiv — der Server holt sich neue Fassungen künftig alle 5 Minu
 # Die Morgenpost. Der Zeitgeber laeuft ab sofort, verschickt aber nichts,
 # solange in der Oberflaeche kein Postfach hinterlegt und der Schalter nicht
 # umgelegt ist — ops/morgenpost.php steigt dann mit einem Hinweis aus.
-install -m 644 ops/pilger-morgenpost.service /etc/systemd/system/pilger-morgenpost.service
-install -m 644 ops/pilger-morgenpost.timer   /etc/systemd/system/pilger-morgenpost.timer
+einheit pilger-morgenpost.service
+einheit pilger-morgenpost.timer
 systemctl daemon-reload
 systemctl enable --now pilger-morgenpost.timer >/dev/null
 ok "Morgenpost eingerichtet — täglich 6:40, sobald das Postfach in der Seite steht"
