@@ -213,8 +213,8 @@ final class Morgenpost
             'tage'      => $reihe,
             'essen'     => $essenGestern,
             'essen_ziel' => [
-                'kcal'      => (int) ($this->wert('ziel_kcal') ?? 1700),
-                'protein_g' => (int) ($this->wert('ziel_protein_g') ?? 145),
+                'kcal'      => (int) ($this->wert("ziel_kcal") ?? 2400),
+                'protein_g' => (int) ($this->wert("ziel_protein_g") ?? 160),
             ],
             /* Nur Tage mitteln, an denen wirklich alles erfasst ist. Ein Tag
                mit drei ungeschaetzten Eintraegen zieht den Schnitt sonst nach

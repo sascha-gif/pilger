@@ -336,6 +336,12 @@ final class Schema
             require_once APP_ROOT . '/db/migrations/052_essen.php';
             migration_052($db);
         });
+
+        // Die Ziele auf 2027 umstellen — 1.700 kcal waren zu wenig.
+        $apply('053_ziele_2027', static function (Database $db): void {
+            require_once APP_ROOT . '/db/migrations/053_ziele_2027.php';
+            migration_053($db);
+        });
     }
 
     /** @return array<int,string> */

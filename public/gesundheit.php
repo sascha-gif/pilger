@@ -67,8 +67,8 @@ $g = $zahlen['gestern'];
     <h1>Gesundheit</h1>
     <p class="g-ziel">
       2027: <b>zehn bis fünfzehn Kilo</b> runter, mit Sport und Essen.
-      <?php if (($s['ziel_gewicht_kg'] ?? '') !== ''): ?>
-        Ziel <?= h((string) $s['ziel_gewicht_kg']) ?> kg.
+      <?php if (($s['ziel_gewicht_von'] ?? '') !== '' && ($s['ziel_gewicht_bis'] ?? '') !== ''): ?>
+        Ziel <?= h((string) $s['ziel_gewicht_von']) ?>–<?= h((string) $s['ziel_gewicht_bis']) ?> kg.
       <?php endif; ?>
     </p>
     <nav class="g-nav"><a href="index.php">← Camino 2026</a></nav>
@@ -134,6 +134,34 @@ $g = $zahlen['gestern'];
          data-ziel-protein="<?= (int) $summe['ziel_protein_g'] ?>">
       <?php require __DIR__ . '/teile/essen-summe.php'; ?>
     </div>
+
+    <details class="g-rechnung">
+      <summary>Woher die <?= (int) $summe['ziel_kcal'] ?> kcal kommen</summary>
+      <div>
+        <p>
+          Grundumsatz nach Mifflin-St Jeor für <b>183 cm, 47 Jahre</b>, mal
+          <b>1,5</b> für Bürojob mit Kraft dreimal die Woche — macht bei 93 kg
+          rund <b>2.770 kcal</b> Umsatz am Tag, bei 85 kg noch rund 2.650.
+        </p>
+        <p>
+          Zehn bis fünfzehn Kilo in einem Jahr sind 0,19 bis 0,29 kg die Woche.
+          Ein Kilo Fett sind rund 7.000 kcal, also <b>190 bis 290 kcal Defizit
+          am Tag</b> — gerundet 300. Bleiben <b><?= (int) $summe['ziel_kcal'] ?> kcal</b>
+          zu essen.
+        </p>
+        <p>
+          <b><?= (int) $summe['ziel_protein_g'] ?> g Protein</b> sind rund 1,7 g
+          je Kilo Ausgangsgewicht. Im Defizit mit Krafttraining ist das die
+          Größe, bei der das abgenommene Gewicht eher Fett als Muskel ist.
+        </p>
+        <p class="g-klein">
+          Das sind gerechnete Schätzungen, keine Messungen. <b>Die Waage über
+          zwei, drei Wochen ist die einzige Rückmeldung, die zählt:</b> bewegt
+          sich nichts, war die Schätzung zu hoch; geht es schneller als ein
+          Viertelkilo die Woche, zu niedrig. Ärztlicher Rat ist das alles nicht.
+        </p>
+      </div>
+    </details>
 
     <ul class="ess-liste" id="essListe">
       <?php foreach ($heutEssen as $z): ?>

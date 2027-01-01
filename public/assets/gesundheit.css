@@ -91,3 +91,13 @@
   .g-kopf h1{font-size:28px}
   .ess-neu input[type=text]{flex:1 1 100%}
 }
+
+/* Die Herleitung der Tagesziele. Zugeklappt, weil man sie einmal liest und
+   dann nie wieder — aber nachlesbar, weil eine Zahl ohne Begründung früher
+   oder später von jemandem geändert wird, der den Grund nicht kennt. */
+.g-rechnung{margin:14px 0 0;border-top:1px solid #e8e1d2;padding-top:12px}
+.g-rechnung summary{font-family:"Spline Sans Mono",ui-monospace,monospace;font-size:12px;
+  color:#8a8070;cursor:pointer}
+.g-rechnung summary:hover{color:var(--flecha,#c2410c)}
+.g-rechnung > div{padding:10px 0 0}
+.g-rechnung p{font-size:13px;line-height:1.6;margin:0 0 10px;color:#4a453d}

@@ -126,8 +126,8 @@ final class Essen
             }
         }
 
-        $s['ziel_kcal']      = (int) ($this->wert('ziel_kcal') ?? 1700);
-        $s['ziel_protein_g'] = (int) ($this->wert('ziel_protein_g') ?? 145);
+        $s['ziel_kcal']      = (int) ($this->wert("ziel_kcal") ?? 2400);
+        $s['ziel_protein_g'] = (int) ($this->wert("ziel_protein_g") ?? 160);
         return $s;
     }
 

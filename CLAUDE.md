@@ -371,6 +371,16 @@ runter, mit Sport und Essen. Geteilt werden Datenbank, Passwort und
 Container; die Gesundheitsdaten liegen ohnehin seit dem Camino in
 `health_days`.
 
+**Die Ziele für 2027** (in `settings`, in der Oberfläche änderbar):
+**2.400 kcal**, **160 g Protein**, Zielgewicht **78–83 kg** als Spanne.
+
+Gerechnet, nicht geraten: Mifflin-St Jeor für 183 cm und 47 Jahre mal 1,5
+(Bürojob, Kraft 3×) ergibt bei 93 kg rund 2.770 kcal Umsatz. 10–15 kg im Jahr
+sind 0,19–0,29 kg/Woche, also **190–290 kcal Defizit** — gerundet 300.
+⚠️ **Nicht mit dem Camino-Plan verwechseln:** dessen 1.600–1.800 kcal waren
+ein Sprint über sechs Wochen mit rund 830 kcal Defizit. Über ein ganzes Jahr
+wäre das die falsche Größenordnung und führt zum Abbruch.
+
 Essen wird **in Worten** eingetippt, nicht in Zahlen — Claude schätzt die
 Nährwerte einmal beim Eintragen. Der Rohtext bleibt erhalten, geschätzte
 Zahlen stehen blasser da als nachgerechnete, und `offen` (Einträge ohne
